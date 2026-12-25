@@ -1,0 +1,29 @@
+{
+  "id": "wordle-original",
+  "name": "Wordle — Original 2,315",
+  "note": "Josh Wardle's original Wordle lists from the pre-NYT game: 2,315 answers (La) and 10,657 extra allowed guesses (Ta), 12,972 words in total. The guess file includes the answers. Not the later NYT WordleBot lists.",
+  "delimiter": "none",
+  "caseInsensitive": true,
+  "clueShape": "perSlot",
+  "clueAlphabet": [
+    { "id": "absent", "value": 0, "label": "B", "symbols": ["b", "r", "x", "w", "0", "-", ".", "_"] },
+    { "id": "present", "value": 1, "label": "Y", "symbols": ["y", "p", "o", "1"] },
+    { "id": "correct", "value": 2, "label": "G", "symbols": ["g", "c", "2"] }
+  ],
+  "tokenRenderer": "tiles/letters",
+  "clueRenderer": "clues/wordle-gyb",
+  "feedback": "wordle",
+  "rules": "builtin:wordle",
+  "alphabet": "abcdefghijklmnopqrstuvwxyz",
+  "pools": { "theoretical": "guessList" },
+  "openers": ["slate", "tarps", "crane", "cramp", "trace", "stare", "crate", "raise", "alert", "later"],
+  "variants": [
+    {
+      "id": "wordle-original",
+      "name": "Wordle — Original 2,315",
+      "length": 5,
+      "knownSolutions": "wordle-original-answers.txt",
+      "guessList": "wordle-original-guesses.txt"
+    }
+  ]
+}

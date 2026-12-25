@@ -115,8 +115,10 @@ check('Wordle’s first load is the live pack; ENABLE 5-letter stays the fallbac
   const app = fs.readFileSync(path.join(root, 'src/app.js'), 'utf8');
   const nytAt = app.indexOf("id: 'nyt'");
   const enAt = app.indexOf("id: 'en5'");
-  assert.ok(nytAt > 0 && enAt > nytAt);
+  const originalAt = app.indexOf("id: 'original'");
+  assert.ok(nytAt > 0 && originalAt > nytAt && enAt > originalAt);
   assert.ok(app.indexOf("var packId = 'nyt'") !== -1);
+  assert.ok(app.indexOf('Wordle — Original 2,315') !== -1);
   assert.ok(app.indexOf("var pid = 'nyt'") !== -1);
   assert.ok(app.indexOf('!b.blank') !== -1);
   assert.ok(app.indexOf('ENABLE — English 5-letter (reference)') !== -1);

@@ -7,6 +7,9 @@ Pure client-side (HTML/CSS/JS, no backend, nothing uploaded). Files:
   worker.js               Web Worker that runs scoring and opener trees off the UI thread
   app.js                  UI, clue entry, packs, breakdown, tree page
   packs/englishN-*.txt    built-in English packs, N = 4..8
+  packs/wordle-original.json  original 2,315-word Wordle pack
+  packs/wordle-original-answers.txt  original Wordle answers (2,315)
+  packs/wordle-original-guesses.txt  original Wordle allowed guesses (12,972)
   packs/dungleon.json     Dungleon pack (397 previous solutions + generated rules; Cake adds 5)
   packs/dungleon-prevsolutions.txt
 
@@ -27,7 +30,9 @@ Word lists / attribution
   from WordGamesBot at most every 24 hours. A failed refresh keeps the last
   good file. The browser does not store those lists. Default answers are
   Answers_with_ED.js and default guesses are Words.js. The menu can switch
-  to Answers.js (no regular -ED) and Guesses.js. ENABLE 4–8, including
+  to Answers.js (no regular -ED) and Guesses.js. Wordle — Original 2,315
+  is Josh Wardle's original answer list with the original allowed-guess
+  dictionary (2,315 answers / 12,972 guesses). ENABLE 4–8, including
   ENABLE 5-letter, stays available as a reference. If the host cache and
   WordGamesBot are both unavailable, the page shows ENABLE 5-letter.
   data/wordlebot must be writable by PHP. See the repo README.
