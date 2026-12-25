@@ -1,0 +1,32 @@
+{
+  "id": "fibble",
+  "name": "Fibble",
+  "note": "Five-letter Wordle with 8 guesses. Every clue row contains exactly one lie: one tile shows one of the other two colours instead of its true Wordle colour. Filtering keeps an answer only when each entered row differs from the true Wordle colours in exactly one tile.",
+  "mode": "fibble",
+  "delimiter": "none",
+  "caseInsensitive": true,
+  "clueShape": "perSlot",
+  "clueAlphabet": [
+    { "id": "absent", "value": 0, "label": "B", "symbols": ["b", "r", "x", "w", "0", "-", ".", "_"] },
+    { "id": "present", "value": 1, "label": "Y", "symbols": ["y", "p", "o", "1"] },
+    { "id": "correct", "value": 2, "label": "G", "symbols": ["g", "c", "2"] }
+  ],
+  "tokenRenderer": "tiles/letters",
+  "clueRenderer": "clues/wordle-gyb",
+  "feedback": "custom",
+  "rules": "script:rules/modes.js",
+  "alphabet": "abcdefghijklmnopqrstuvwxyz",
+  "pools": { "theoretical": "guessList" },
+  "maxGuesses": 8,
+  "scoreMax": 400,
+  "openers": ["slate", "tarps", "crane", "trace", "stare"],
+  "variants": [
+    {
+      "id": "fibble",
+      "name": "Fibble",
+      "length": 5,
+      "knownSolutions": "wordle-original-answers.txt",
+      "guessList": "wordle-original-guesses.txt"
+    }
+  ]
+}

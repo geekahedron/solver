@@ -1,0 +1,27 @@
+{
+  "id": "primel",
+  "name": "Primel",
+  "note": "Five-digit primes from 10007 to 99991. Every guess must be a prime. Standard Wordle colour clues.",
+  "mode": "primel",
+  "delimiter": "none",
+  "caseInsensitive": false,
+  "clueShape": "perSlot",
+  "clueAlphabet": [
+    { "id": "absent", "value": 0, "label": "B", "symbols": ["b", "r", "x", "w", "0", "-", ".", "_"] },
+    { "id": "present", "value": 1, "label": "Y", "symbols": ["y", "p", "o", "1"] },
+    { "id": "correct", "value": 2, "label": "G", "symbols": ["g", "c", "2"] }
+  ],
+  "tokenRenderer": "tiles/letters",
+  "clueRenderer": "clues/wordle-gyb",
+  "feedback": "custom",
+  "rules": "script:rules/modes.js",
+  "alphabet": "0123456789",
+  "pools": { "theoretical": "generated" },
+  "maxGuesses": 6,
+  "scoreMax": 1500,
+  "openers": ["10111", "11351", "13597", "17939", "24680"],
+  "keyboard": { "rows": [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["0"]] },
+  "variants": [
+    { "id": "primel", "name": "Primel", "length": 5 }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "id": "burgerdle",
+  "name": "Burgerdle",
+  "note": "Five filling layers from 15 ingredients. Guesses need a patty and a sauce (454,080). Answers also forbid repeated toppings (384,640). Ingredient colours use Wordle copy counts. The type preset adds a separate patty/sauce/topping clue that ignores copy counts.",
+  "delimiter": "charset",
+  "caseInsensitive": false,
+  "clueShape": "perSlot",
+  "clueAlphabet": [
+    { "id": "absent", "value": 0, "label": "B", "role": "absent", "paint": "b", "symbols": ["b", "r", "x", "w", "0", "-", ".", "_"] },
+    { "id": "present", "value": 1, "label": "Y", "role": "present", "paint": "y", "symbols": ["y", "p", "o", "1"] },
+    { "id": "correct", "value": 2, "label": "G", "role": "correct", "paint": "g", "solve": true, "symbols": ["g", "c", "2"] }
+  ],
+  "tokenRenderer": "tiles/cards",
+  "clueRenderer": "clues/wordle-gyb",
+  "feedback": "custom",
+  "rules": "script:rules/modes.js",
+  "alphabet": ["Bf", "Ch", "Vg", "Fi", "Ke", "My", "Mu", "Bs", "Cd", "Le", "To", "Pk", "On", "Ba", "Ja"],
+  "pools": { "theoretical": "generated" },
+  "maxGuesses": 6,
+  "scoreMax": 80,
+  "openers": ["Bf Ke Cd Le To", "Ch My To Pk On", "Vg Mu Ba Ja Cd", "Fi Bs Le Pk Ba"],
+  "keyboard": {
+    "rows": [
+      ["Bf", "Ch", "Vg", "Fi"],
+      ["Ke", "My", "Mu", "Bs"],
+      ["Cd", "Le", "To", "Pk", "On", "Ba", "Ja"]
+    ]
+  },
+  "appearance": {
+    "entities": {
+      "Bf": { "label": "Beef patty" },
+      "Ch": { "label": "Chicken patty" },
+      "Vg": { "label": "Veggie patty" },
+      "Fi": { "label": "Fish patty" },
+      "Ke": { "label": "Ketchup" },
+      "My": { "label": "Mayonnaise" },
+      "Mu": { "label": "Mustard" },
+      "Bs": { "label": "Burger sauce" },
+      "Cd": { "label": "Cheddar" },
+      "Le": { "label": "Lettuce" },
+      "To": { "label": "Tomato" },
+      "Pk": { "label": "Pickle" },
+      "On": { "label": "Onion" },
+      "Ba": { "label": "Bacon" },
+      "Ja": { "label": "Jalapeño" }
+    }
+  },
+  "variants": [
+    {
+      "id": "burgerdle-types",
+      "name": "Burgerdle — Ingredient + Type Clues",
+      "mode": "burgerdle-types",
+      "length": 5,
+      "clueLength": 10
+    },
+    {
+      "id": "burgerdle-colors",
+      "name": "Burgerdle — Ingredient Colours Only",
+      "mode": "burgerdle-colors",
+      "length": 5,
+      "clueLength": 5
+    }
+  ]
+}

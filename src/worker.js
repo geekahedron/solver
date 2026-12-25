@@ -4,10 +4,15 @@ importScripts('core.js', 'pack.js', 'tree.js');
 function scoringHooks(d) {
   if (!d || !d.feedbackSource) return null;
   var rules = SolverPack.evalRules(d.feedbackSource);
+  var pack = { mode: d.packMode || null, length: d.L, clueLength: d.clueLen || d.L, delimiter: d.delimiter || 'none' };
+  if (typeof rules.applyOptions === 'function') rules.applyOptions(pack, {});
   return SolverPack.hooksFromRules(rules, {
     base: d.clueBase,
+    clueLen: d.clueLen || d.L,
     greenDigit: d.greenDigit,
     syms: d.syms || [],
+    pack: pack,
+    ctx: { pack: pack, syms: d.syms || [], clueLen: d.clueLen || d.L, clueBase: d.clueBase },
     correctValues: d.correctValues,
     revealedValues: d.revealedValues
   });

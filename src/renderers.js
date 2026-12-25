@@ -149,10 +149,15 @@
     return function (syms, digits, opts) {
       opts = opts || {};
       var html = '<span class="tiles ' + className + '">';
+      var typeDigits = opts.typeDigits;
       for (var i = 0; i < syms.length; i++) {
         var sym = syms[i] || '';
         var paint = digits ? paintClass(digits[i], opts) : 'e';
         var attr = opts.interactive ? ' data-i="' + i + '"' : '';
+        var typeBit = '';
+        if (typeDigits && typeDigits[i] != null) {
+          typeBit = '<i class="type-mark ' + paintClass(typeDigits[i], opts) + '"></i>';
+        }
         var art = sym ? pickArt(sym, opts) : null;
         var title = '';
         var aria = '';
@@ -162,7 +167,13 @@
           aria = ' aria-label="' + esc(named) + '"';
         }
         var inner = sym ? artInner(sym, art, opts) : '·';
-        html += '<span class="tile ' + paint + '"' + attr + title + aria + '>' + inner + '</span>';
+        html += '<span class="tile ' + paint + '"' + attr + title + aria + '>' + inner + typeBit + '</span>';
+      }
+      if (typeDigits && opts.interactive) {
+        html += '</span><span class="tiles type-tiles">';
+        for (i = 0; i < typeDigits.length; i++) {
+          html += '<span class="tile ' + paintClass(typeDigits[i], opts) + '" data-i="' + (syms.length + i) + '">T' + (i + 1) + '</span>';
+        }
       }
       return html + '</span>';
     };
@@ -239,6 +250,14 @@
       var arrows = ['·', '←', '→'];
       return digits.map(function (x) { return arrows[x] || '·'; }).join('');
     }
+    if (id === 'clues/purrdle') {
+      var purr = ['H', '←', '→', 'G'];
+      return digits.map(function (x) { return purr[x] == null ? 'H' : purr[x]; }).join('');
+    }
+    if (id === 'clues/peaks') {
+      var peaks = ['<', '>', 'G'];
+      return digits.map(function (x) { return peaks[x] == null ? '<' : peaks[x]; }).join('');
+    }
     if (id === 'clues/mastermind-pips') {
       var black = 0, white = 0;
       for (i = 0; i < digits.length; i++) {
@@ -267,7 +286,7 @@
     esc: esc,
     ids: {
       tokens: ['tiles/letters', 'tiles/cards', 'tiles/dungleon'],
-      clues: ['clues/wordle-gyb', 'clues/arrows-lr', 'clues/mastermind-pips']
+      clues: ['clues/wordle-gyb', 'clues/arrows-lr', 'clues/mastermind-pips', 'clues/peaks', 'clues/purrdle']
     }
   };
 

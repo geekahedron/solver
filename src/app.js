@@ -20,6 +20,13 @@
     { id: 'en7', name: 'ENABLE — English 7-letter', variant: 'wordle-en-7' },
     { id: 'en8', name: 'ENABLE — English 8-letter', variant: 'wordle-en-8' },
     { id: 'dungleon', name: 'Dungleon', manifest: 'packs/dungleon.json', variant: 'dungleon' },
+    { id: 'purrdle', name: 'Purrdle', manifest: 'packs/purrdle.json', variant: 'purrdle' },
+    { id: 'burgerdle-types', name: 'Burgerdle — Ingredient + Type Clues', manifest: 'packs/burgerdle.json', variant: 'burgerdle-types' },
+    { id: 'burgerdle-colors', name: 'Burgerdle — Ingredient Colours Only', manifest: 'packs/burgerdle.json', variant: 'burgerdle-colors' },
+    { id: 'peaks', name: 'Wordle Peaks', manifest: 'packs/peaks.json', variant: 'wordle-peaks' },
+    { id: 'primel', name: 'Primel', manifest: 'packs/primel.json', variant: 'primel' },
+    { id: 'nerdle', name: 'Nerdle', manifest: 'packs/nerdle.json', variant: 'nerdle' },
+    { id: 'fibble', name: 'Fibble', manifest: 'packs/fibble.json', variant: 'fibble' },
     { id: 'blank', name: 'Custom — paste / upload your own lists', blank: true },
     { id: 'digits', name: 'Custom digits (0-9) — paste your list', blank: true, preset: { L: 5, alpha: '0123456789' } },
     { id: 'tokens', name: 'Custom tokens (cards, emoji…) — paste your list', blank: true, preset: { tok: true, alpha: '', ci: false } }
@@ -88,10 +95,11 @@
 
   function parsePat(s) {
     var clue = Pack.parseClue(s, activePack());
-    return clue && clue.digits && clue.digits.length === cfg.L ? clue.digits : null;
+    var need = (engine && engine.clueLen) || cfg.L;
+    return clue && clue.digits && clue.digits.length === need ? clue.digits : null;
   }
   function digitsToPat(d) { return Pack.digitsToPat(d, engine ? engine.clueBase : 3); }
-  function patToDigits(p) { return Pack.patToDigits(p, cfg.L, engine ? engine.clueBase : 3); }
+  function patToDigits(p) { return Pack.patToDigits(p, (engine && engine.clueLen) || cfg.L, engine ? engine.clueBase : 3); }
   function showWord(w) {
     w = w == null ? '' : String(w);
     if (engine && engine.pack.caseInsensitive === false) return w;
@@ -124,6 +132,10 @@
     var o = artOpts(opts);
     if (opts && opts.art) o.art = opts.art;
     if (opts && opts.interactive) o.interactive = true;
+    if (digits && engine && engine.clueLen > cfg.L) {
+      o.typeDigits = digits.slice(cfg.L);
+      digits = digits.slice(0, cfg.L);
+    }
     return Renderers.tiles(id, syms, digits, o);
   }
   function entityFor(sym) {
@@ -156,8 +168,9 @@
     var syms = Pack.parseWord($('clueGuess').value, activePack()).slice(0, cfg.L);
     while (syms.length < cfg.L) syms.push('');
     var pd = parsePat($('cluePat').value);
+    var clueLen = (engine && engine.clueLen) || cfg.L;
     if (pd) previewDigits = pd;
-    if (!previewDigits || previewDigits.length !== cfg.L) previewDigits = new Array(cfg.L).fill(0);
+    if (!previewDigits || previewDigits.length !== clueLen) previewDigits = new Array(clueLen).fill(0);
     $('cluePreview').innerHTML = tilesHTML(syms, previewDigits, { interactive: true });
   }
   $('cluePreview').addEventListener('click', function (e) {
@@ -265,7 +278,7 @@
       if (!a) buckets.set(p, a = []);
       a.push(r);
     });
-    var n = remaining.length, allGreen = digitsToPat(new Array(cfg.L).fill(2));
+    var n = remaining.length, allGreen = digitsToPat(new Array((engine && engine.clueLen) || cfg.L).fill(engine ? engine.greenDigit : 2));
     var rows = Array.from(buckets.entries()).sort(function (a, b) { return b[1].length - a[1].length || a[0] - b[0]; });
     var sumSq = 0, worst = 0, ent = 0;
     rows.forEach(function (r) { var c = r[1].length, p = c / n; ent -= p * Math.log2(p); if (r[0] !== allGreen) { sumSq += c * c; worst = Math.max(worst, c); } });
@@ -320,7 +333,7 @@
     if (!engine) return false;
     var g = engine.encode(raw);
     if (g.err) { alert('Guess ' + g.err); return false; }
-    if (!digits) { alert('Result must be ' + cfg.L + ' codes, e.g. ' + 'bgybb'.slice(0, cfg.L)); return false; }
+    if (!digits) { alert('Result must be ' + ((engine && engine.clueLen) || cfg.L) + ' codes.'); return false; }
     var made = engine.makeClue(g.key, digits);
     clues.push({ key: made.key, ids: made.ids, syms: made.syms, digits: made.digits, pat: made.pat, word: made.word, clue: made.clue, note: validityNote(made.key) });
     $('clueGuess').value = ''; $('cluePat').value = ''; previewDigits = null;
@@ -426,6 +439,9 @@
       msg.feedbackSource = engine.feedbackSource;
       msg.syms = engine.syms;
       msg.clueBase = engine.clueBase;
+      msg.clueLen = engine.clueLen;
+      msg.packMode = engine.pack.mode;
+      msg.delimiter = engine.pack.delimiter;
       msg.greenDigit = engine.greenDigit;
       msg.correctValues = engine.correctValues;
       msg.revealedValues = engine.revealedValues;
@@ -1021,7 +1037,8 @@
     }
     gauntletView = view;
     if (!cfg.stepsTouched) {
-      cfg.steps = Math.max(1, 6 - clues.length);
+      var budget = (engine && engine.pack && engine.pack.maxGuesses) || 6;
+      cfg.steps = Math.max(1, budget - clues.length);
       if ($('cfgSteps')) $('cfgSteps').value = cfg.steps;
       if ($('treeBudget')) $('treeBudget').value = cfg.steps;
     }
@@ -1096,6 +1113,7 @@
     if ($('imagesToggleLabel')) $('imagesToggleLabel').hidden = !(engine.pack && engine.pack.appearance);
     if ($('cfgImages')) $('cfgImages').checked = cfg.images !== false;
     syncCakeOption();
+    syncClueHelp();
     $('packMsg').textContent = msg;
     var summary = ($('packSel').selectedOptions[0] || {}).textContent + ' · ' + engine.nKnown.toLocaleString() + ' answers';
     if (engine.pack.listSource) summary += ' · ' + engine.guessIdx.length.toLocaleString() + ' guesses';
@@ -1290,6 +1308,8 @@
     cfg.alpha = typeof manifest.alphabet === 'string' ? manifest.alphabet : cfg.alpha;
     cfg.rule = pack.feedback === 'simple' ? 'simple' : 'wordle';
     applyDeclaredGuessMode((variant && variant.guessMode) || manifest.guessMode || (builtin && builtin.guessMode) || null, applyDefaults);
+    if (applyDefaults) cfg.max = pack.scoreMax || 12000;
+    if (!cfg.stepsTouched && pack.maxGuesses) cfg.steps = pack.maxGuesses;
     writeCfgToUI();
     $('ansText').value = String(answersText || '').trim();
     $('guessText').value = String(guessesText || '').trim();
@@ -1303,6 +1323,19 @@
   }
   function cakePackActive() {
     return !!(engine && engine.pack && engine.pack.id === 'dungleon');
+  }
+  function syncClueHelp() {
+    var el = $('clueHelp');
+    if (!el) return;
+    var mode = engine && engine.pack && engine.pack.mode;
+    if (mode === 'purrdle') el.textContent = 'Purrdle marks: G correct, ← looks left, → looks right, H hides. The cat looks toward the leftmost copy of its favourite food. Tap a tile to cycle H → ← → G.';
+    else if (mode === 'peaks') el.textContent = 'Wordle Peaks marks: G correct, > / up means the answer letter is later, < / down means it is earlier. Tap a tile to cycle the three marks.';
+    else if (mode === 'burgerdle-types') el.textContent = 'Burgerdle: first five marks are ingredient colours (G/Y/B). The next five are layer types (patty/sauce/topping), ignoring copy counts. Type ten codes, or tap ingredient tiles and the T1–T5 type tiles.';
+    else if (mode === 'burgerdle-colors') el.textContent = 'Burgerdle ingredient colours only: G here, Y elsewhere, B absent or extra copy. Guesses need a patty and a sauce. Type ingredients separated by spaces, e.g. Bf Ke Cd Le To.';
+    else if (mode === 'fibble') el.textContent = 'Fibble: enter the colours the game showed. Exactly one tile in each row is a lie, so a candidate stays only when its true Wordle colours differ from this row in exactly one tile.';
+    else if (mode === 'primel') el.textContent = 'Primel: every guess must be a 5-digit prime. Clues are standard Wordle colours.';
+    else if (mode === 'nerdle') el.textContent = 'Nerdle: enter an 8-character equation. Clues are standard Wordle colours. Digits, + − * / and = are on the keyboard.';
+    else el.innerHTML = 'Result codes: green <b>G</b>/2/c/🟩 · yellow <b>Y</b>/1/p/o/🟨 · gray <b>B</b>/R/X/W/0/-/.&nbsp;/⬛/⬜. Or type the guess and tap tiles. A pack with more marks (Dungleon) cycles every mark.';
   }
   function syncCakeOption() {
     var el = $('cakeOption');
@@ -1590,7 +1623,7 @@
         return fetch('packs/' + rel).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
       }
       return Promise.all([
-        fetchPack(variant.knownSolutions),
+        variant.knownSolutions ? fetchPack(variant.knownSolutions) : Promise.resolve(''),
         variant.guessList ? fetchPack(variant.guessList) : Promise.resolve(''),
         Pack.loadRules(pack, fetchPack)
       ]).then(function (t) {
@@ -2309,6 +2342,9 @@
       msg.feedbackSource = engine.feedbackSource;
       msg.syms = engine.syms;
       msg.clueBase = engine.clueBase;
+      msg.clueLen = engine.clueLen;
+      msg.packMode = engine.pack.mode;
+      msg.delimiter = engine.pack.delimiter;
       msg.greenDigit = engine.greenDigit;
       msg.correctValues = engine.correctValues;
       msg.revealedValues = engine.revealedValues;
@@ -2902,6 +2938,10 @@
   }
   function insertInto(el, text) {
     var start = el.selectionStart, end = el.selectionEnd, value = el.value || '';
+    if (engine && engine.pack && engine.pack.delimiter === 'charset' && text && text !== 'Backspace') {
+      var before = start == null ? value : value.slice(0, start);
+      if (before && !/[\s,]$/.test(before)) text = ' ' + text;
+    }
     if (start == null || end == null) {
       el.value = value + text;
       return;

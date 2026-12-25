@@ -109,11 +109,11 @@
         cl = list[c];
         if (!cl || cl.pat == null || !cl.ids) continue;
         ids = cl.ids instanceof Uint16Array ? cl.ids : Uint16Array.from(cl.ids);
-        if (cl.digits && cl.digits.length === L) digits = cl.digits;
+        if (cl.digits && cl.digits.length === marks.clueLen) digits = cl.digits;
         else {
-          digits = new Array(L);
+          digits = new Array(marks.clueLen);
           p = cl.pat | 0;
-          for (j = 0; j < L; j++) { digits[j] = p % marks.base; p = (p / marks.base) | 0; }
+          for (j = 0; j < marks.clueLen; j++) { digits[j] = p % marks.base; p = (p / marks.base) | 0; }
         }
         out.push({ ids: ids, pat: cl.pat | 0, digits: digits });
       }
@@ -156,9 +156,9 @@
     function childClues(clues, ids, pat) {
       var digits, p, d, next;
       if (hard !== 'wordle' && !strict) return clues;
-      digits = new Array(L);
+      digits = new Array(marks.clueLen);
       p = pat;
-      for (d = 0; d < L; d++) { digits[d] = p % marks.base; p = (p / marks.base) | 0; }
+      for (d = 0; d < marks.clueLen; d++) { digits[d] = p % marks.base; p = (p / marks.base) | 0; }
       next = clues.slice();
       next.push({ ids: ids, pat: pat, digits: digits });
       return next;
@@ -194,7 +194,7 @@
       var ao = idx * L;
       var c;
       for (c = 0; c < clues.length; c++) {
-        if (marks.pat(clues[c].ids, 0, U, ao, L, rule, counts, pow3) !== clues[c].pat) return false;
+        if (!marks.matches(marks.pat(clues[c].ids, 0, U, ao, L, rule, counts, pow3), clues[c].pat)) return false;
       }
       return true;
     }

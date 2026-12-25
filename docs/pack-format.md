@@ -177,7 +177,9 @@ Each floor ranks openers against its filtered active-layer answers with the same
 | `clues/arrows-lr` | `· ← →` for a future left/right clue |
 | `clues/mastermind-pips` | A `2B1W` style summary if marks are 0/1/2 |
 
-Dungleon ships as `src/packs/dungleon.json`. Its known list is `dungleon-prevsolutions.txt` (397 unique official dungeons from the previous-solutions history, plus five anniversary cake dungeons that the Cake option leaves out until it is turned on, not the longer generated set). Rules are in `rules/dungleon.js`. It is the only pack that sets `gauntlet` (three floors; see above). Purrdle still needs a real pack. It is not shipped.
+Dungleon ships as `src/packs/dungleon.json`. Its known list is `dungleon-prevsolutions.txt` (397 unique official dungeons from the previous-solutions history, plus five anniversary cake dungeons that the Cake option leaves out until it is turned on, not the longer generated set). Rules are in `rules/dungleon.js`. It is the only pack that sets `gauntlet` (three floors; see above).
+
+Purrdle, Burgerdle, Wordle Peaks, Primel, Nerdle, and Fibble ship as their own packs and share `rules/modes.js`. The pack `mode` selects the feedback. `clueLength` may exceed the word length when a guess carries two marks per slot (Burgerdle ingredient colours plus type clues). A rules script may export `matches(truePat, cluePat)` so remaining-set checks are not forced to use exact clue equality; Fibble uses that for the exactly-one-lie rule. Generated pools may come from `rules/modes.js` as well as Dungleon.
 
 ## Appearance
 
