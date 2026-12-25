@@ -1,0 +1,28 @@
+{
+  "id": "purrdle",
+  "name": "Purrdle",
+  "note": "Five cats, ten foods, repeats allowed. A cat is correct, looks toward the leftmost copy of its favourite food, or hides when that food is missing. 100,000 answers, 5 guesses.",
+  "mode": "purrdle",
+  "delimiter": "none",
+  "caseInsensitive": false,
+  "clueShape": "perSlot",
+  "clueAlphabet": [
+    { "id": "hides", "value": 0, "label": "H", "role": "absent", "paint": "b", "symbols": ["h", "x", "b", "0", ".", "-", "·"] },
+    { "id": "left", "value": 1, "label": "←", "role": "present", "paint": "y", "symbols": ["l", "<", "←", "1"] },
+    { "id": "right", "value": 2, "label": "→", "role": "present", "paint": "o", "symbols": ["r", ">", "→"] },
+    { "id": "correct", "value": 3, "label": "G", "role": "correct", "paint": "g", "solve": true, "symbols": ["g", "c", "3", "="] }
+  ],
+  "tokenRenderer": "tiles/letters",
+  "clueRenderer": "clues/purrdle",
+  "feedback": "custom",
+  "rules": "script:rules/modes.js",
+  "alphabet": "0123456789",
+  "pools": { "theoretical": "generated" },
+  "maxGuesses": 5,
+  "scoreMax": 800,
+  "openers": ["01234", "56789", "00123", "13579", "24680"],
+  "keyboard": { "rows": [["0", "1", "2", "3", "4"], ["5", "6", "7", "8", "9"]] },
+  "variants": [
+    { "id": "purrdle", "name": "Purrdle", "length": 5 }
+  ]
+}

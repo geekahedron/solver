@@ -1,0 +1,27 @@
+{
+  "id": "nerdle",
+  "name": "Nerdle",
+  "note": "Classic 8-character equations. One equals sign, integer right-hand side, standard precedence, no leading zeros, no lone zero on the left, no -0. 17,723 equations. Standard Wordle colour clues.",
+  "mode": "nerdle",
+  "delimiter": "none",
+  "caseInsensitive": false,
+  "clueShape": "perSlot",
+  "clueAlphabet": [
+    { "id": "absent", "value": 0, "label": "B", "symbols": ["b", "r", "x", "w", "0", ".", "_"] },
+    { "id": "present", "value": 1, "label": "Y", "symbols": ["y", "p", "o", "1"] },
+    { "id": "correct", "value": 2, "label": "G", "symbols": ["g", "c", "2"] }
+  ],
+  "tokenRenderer": "tiles/letters",
+  "clueRenderer": "clues/wordle-gyb",
+  "feedback": "custom",
+  "rules": "script:rules/modes.js",
+  "alphabet": "0123456789+-*/=",
+  "pools": { "theoretical": "generated" },
+  "maxGuesses": 6,
+  "scoreMax": 800,
+  "openers": ["12+35=47", "48-36=12", "9*8-7=65", "8*7-6=50"],
+  "keyboard": { "rows": [["1", "2", "3", "+", "-"], ["4", "5", "6", "*", "/"], ["7", "8", "9", "0", "="]] },
+  "variants": [
+    { "id": "nerdle", "name": "Nerdle", "length": 8 }
+  ]
+}

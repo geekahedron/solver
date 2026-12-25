@@ -1,0 +1,31 @@
+{
+  "id": "wordle-peaks",
+  "name": "Wordle Peaks",
+  "note": "Five-letter Wordle lists. Each tile is correct, earlier in the alphabet (< / down), or later in the alphabet (> / up). Uses the original 2,315 answers and the original allowed-guess dictionary.",
+  "mode": "peaks",
+  "delimiter": "none",
+  "caseInsensitive": true,
+  "clueShape": "perSlot",
+  "clueAlphabet": [
+    { "id": "earlier", "value": 0, "label": "<", "role": "absent", "paint": "pk-down", "symbols": ["<", "d", "v", "0", "b"] },
+    { "id": "later", "value": 1, "label": ">", "role": "present", "paint": "pk-up", "symbols": [">", "u", "^", "1", "y"] },
+    { "id": "correct", "value": 2, "label": "G", "role": "correct", "paint": "g", "solve": true, "symbols": ["g", "c", "2", "="] }
+  ],
+  "tokenRenderer": "tiles/letters",
+  "clueRenderer": "clues/peaks",
+  "feedback": "custom",
+  "rules": "script:rules/modes.js",
+  "alphabet": "abcdefghijklmnopqrstuvwxyz",
+  "pools": { "theoretical": "guessList" },
+  "maxGuesses": 6,
+  "openers": ["slate", "crane", "trace", "stare", "crate"],
+  "variants": [
+    {
+      "id": "wordle-peaks",
+      "name": "Wordle Peaks",
+      "length": 5,
+      "knownSolutions": "wordle-original-answers.txt",
+      "guessList": "wordle-original-guesses.txt"
+    }
+  ]
+}

@@ -49,14 +49,15 @@
     var custom = hooks && hooks.pat;
     var base = hooks && hooks.base ? hooks.base : 3;
     var greenDigit = hooks && hooks.greenDigit != null ? hooks.greenDigit : 2;
-    var pow = base === 3 ? Core.pow3(L) : (function () {
+    var clueLen = hooks && hooks.clueLen ? hooks.clueLen : L;
+    var pow = (base === 3 && clueLen === L) ? Core.pow3(L) : (function () {
       var p = [], i, v;
-      for (i = 0, v = 1; i < L; i++, v *= base) p.push(v);
+      for (i = 0, v = 1; i < clueLen; i++, v *= base) p.push(v);
       return p;
     })();
     var counts = new Int16Array((K || 0) + 2);
     var allGreen = 0, i;
-    for (i = 0; i < L; i++) allGreen += greenDigit * pow[i];
+    for (i = 0; i < clueLen; i++) allGreen += greenDigit * pow[i];
     function pat(g, go, a, ao, L2, rule2, counts2, pow2) {
       if (custom) return custom(g, go, a, ao, L);
       return Core.feedback(g, go, a, ao, L2, rule2, counts2, pow2);
@@ -69,25 +70,140 @@
       if (hooks && hooks.revealed) return !!hooks.revealed(digit);
       return digit > 0;
     }
+    function matches(truePat, cluePat) {
+      if (hooks && typeof hooks.matches === 'function') return !!hooks.matches(truePat, cluePat);
+      return truePat === cluePat;
+    }
     return {
       base: base,
+      clueLen: clueLen,
       pow: pow,
       counts: counts,
       allGreen: allGreen,
       pat: pat,
+      matches: matches,
+      lieExact: !!(hooks && hooks.lieExact),
       isCorrect: isCorrect,
       isRevealed: isRevealed
     };
   };
+
+  function patDigits(pat, clueLen, base) {
+    var d = [], i;
+    for (i = 0; i < clueLen; i++) { d.push(pat % base); pat = Math.floor(pat / base); }
+    return d;
+  }
+
+  function digitsPat(digits, base) {
+    var p = 0, m = 1, i;
+    for (i = 0; i < digits.length; i++, m *= base) p += digits[i] * m;
+    return p;
+  }
+
+  // Fibble: every displayed row is the true Wordle row with exactly one tile
+  // changed to one of the other two colours. Score a guess by the displayed
+  // patterns that rule can produce, each lie equally likely.
+  function hammingOnePat(a, b, clueLen, base) {
+    var diffs = 0, i;
+    for (i = 0; i < clueLen; i++) {
+      if ((a % base) !== (b % base)) diffs++;
+      a = Math.floor(a / base);
+      b = Math.floor(b / base);
+    }
+    return diffs === 1;
+  }
+
+  function scoreLiePool(U, L, marks, rem, pool, isCand, onProgress) {
+    var n = rem.length;
+    var clueLen = marks.clueLen;
+    var base = marks.base;
+    var counts = marks.counts;
+    var pow = marks.pow;
+    var space = Math.pow(base, clueLen);
+    var out = new Array(pool.length);
+    var p, r, gi, go, i, alt, shown, key, left, worst, ent, splits, solved;
+    var bucket, pats, displays, d, pr, expSum, lies, lieLeft, td;
+    for (p = 0; p < pool.length; p++) {
+      gi = pool[p];
+      go = gi * L;
+      bucket = new Int32Array(space);
+      pats = [];
+      for (r = 0; r < n; r++) {
+        key = marks.pat(U, go, U, rem[r] * L, L, 'wordle', counts, pow);
+        if (bucket[key]++ === 0) pats.push(key);
+      }
+      displays = [];
+      var seen = new Uint8Array(space);
+      for (i = 0; i < pats.length; i++) {
+        td = patDigits(pats[i], clueLen, base);
+        for (d = 0; d < clueLen; d++) {
+          for (alt = 0; alt < base; alt++) {
+            if (alt === td[d]) continue;
+            shown = td.slice();
+            shown[d] = alt;
+            key = digitsPat(shown, base);
+            if (!seen[key]) { seen[key] = 1; displays.push(key); }
+          }
+        }
+      }
+      worst = 0;
+      ent = 0;
+      splits = 0;
+      solved = isCand[gi] ? 1 : 0;
+      var after = new Int32Array(space);
+      for (i = 0; i < displays.length; i++) {
+        left = 0;
+        for (r = 0; r < pats.length; r++) {
+          if (hammingOnePat(pats[r], displays[i], clueLen, base)) left += bucket[pats[r]];
+        }
+        after[displays[i]] = left;
+        if (!left) continue;
+        splits++;
+        pr = left / n;
+        ent -= pr * Math.log2(pr);
+        if (left > worst) worst = left;
+      }
+      expSum = 0;
+      for (r = 0; r < n; r++) {
+        key = marks.pat(U, go, U, rem[r] * L, L, 'wordle', counts, pow);
+        if (solved && rem[r] === gi) continue;
+        td = patDigits(key, clueLen, base);
+        lieLeft = 0;
+        lies = 0;
+        for (d = 0; d < clueLen; d++) {
+          for (alt = 0; alt < base; alt++) {
+            if (alt === td[d]) continue;
+            shown = td.slice();
+            shown[d] = alt;
+            lieLeft += after[digitsPat(shown, base)];
+            lies++;
+          }
+        }
+        expSum += lies ? lieLeft / lies : 0;
+      }
+      out[p] = {
+        idx: gi,
+        exp: n ? expSum / n : 0,
+        worst: worst,
+        splits: splits,
+        ent: splits ? ent : 0,
+        cand: isCand[gi] ? 1 : 0,
+        solved: solved
+      };
+      if (onProgress && (p & 63) === 63) onProgress(p + 1, pool.length);
+    }
+    return out;
+  }
 
   // Score a pool of guesses against remaining answers.
   // U: flat Uint16Array universe, L, K (#symbols), rule, rem: Int32Array of universe idx (answers still possible),
   // pool: Int32Array of universe idx (guesses to score), isCand: Uint8Array over universe (1 = remaining answer)
   Core.scorePool = function (U, L, K, rule, rem, pool, isCand, onProgress, hooks) {
     var marks = Core.bindMarks(L, K, rule, hooks);
+    if (marks.lieExact) return scoreLiePool(U, L, marks, rem, pool, isCand, onProgress);
     var pow3 = marks.pow, n = rem.length, allGreen = marks.allGreen;
     var counts = marks.counts;
-    var space = Math.pow(marks.base, L);
+    var space = Math.pow(marks.base, marks.clueLen);
     var useArr = space <= 2000000;
     var bucket = useArr ? new Int32Array(space) : null;
     var touched = new Int32Array(n);
@@ -201,7 +317,7 @@
       if (!digits) {
         digits = [];
         p = c.pat;
-        for (var d = 0; d < L; d++) { digits.push(p % marks.base); p = (p / marks.base) | 0; }
+        for (var d = 0; d < marks.clueLen; d++) { digits.push(p % marks.base); p = (p / marks.base) | 0; }
       }
       return { ids: c.ids, pat: c.pat, digits: digits };
     }
@@ -228,7 +344,7 @@
       for (d = 0; d < L; d++) ids.push(U[base + d]);
       var digits = [];
       var p = pat;
-      for (d = 0; d < L; d++) { digits.push(p % marks.base); p = (p / marks.base) | 0; }
+      for (d = 0; d < marks.clueLen; d++) { digits.push(p % marks.base); p = (p / marks.base) | 0; }
       var next = clues.slice();
       next.push({ ids: ids, pat: pat, digits: digits });
       return next;
@@ -261,7 +377,7 @@
     function consistent(idx, clues) {
       var ao = idx * L;
       for (var c = 0; c < clues.length; c++) {
-        if (marks.pat(clues[c].ids, 0, U, ao, L, rule, counts, pow3) !== clues[c].pat) return false;
+        if (!marks.matches(marks.pat(clues[c].ids, 0, U, ao, L, rule, counts, pow3), clues[c].pat)) return false;
       }
       return true;
     }
@@ -732,11 +848,11 @@
         var cl = list[c];
         if (!cl || cl.pat == null || !cl.ids) continue;
         var ids = cl.ids instanceof Uint16Array ? cl.ids : Uint16Array.from(cl.ids);
-        if (cl.digits && cl.digits.length === L) d = cl.digits;
+        if (cl.digits && cl.digits.length === marks.clueLen) d = cl.digits;
         else {
-          d = new Uint8Array(L);
+          d = new Uint8Array(marks.clueLen);
           p = cl.pat | 0;
-          for (j = 0; j < L; j++) { d[j] = p % marks.base; p = Math.floor(p / marks.base); }
+          for (j = 0; j < marks.clueLen; j++) { d[j] = p % marks.base; p = Math.floor(p / marks.base); }
         }
         out.push({ ids: ids, pat: cl.pat | 0, digits: d });
       }
@@ -755,15 +871,15 @@
     }
 
     function makeClue(gi, pat) {
-      var digits = new Uint8Array(L), p = pat, j;
-      for (j = 0; j < L; j++) { digits[j] = p % marks.base; p = Math.floor(p / marks.base); }
+      var digits = new Uint8Array(marks.clueLen), p = pat, j;
+      for (j = 0; j < marks.clueLen; j++) { digits[j] = p % marks.base; p = Math.floor(p / marks.base); }
       return { ids: idsOf(gi), pat: pat, digits: digits };
     }
 
     function consistent(gi, clues) {
       var ao = gi * L, c;
       for (c = 0; c < clues.length; c++) {
-        if (marks.pat(clues[c].ids, 0, U, ao, L, rule, counts, pow3) !== clues[c].pat) return false;
+        if (!marks.matches(marks.pat(clues[c].ids, 0, U, ao, L, rule, counts, pow3), clues[c].pat)) return false;
       }
       return true;
     }

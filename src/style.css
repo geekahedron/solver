@@ -109,6 +109,9 @@ button.mini{padding:3px 9px;font-size:12px}
 .tile{min-width:30px;height:30px;padding:0 4px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;font-weight:700;text-transform:uppercase;font-size:14px;background:var(--gray);color:#fff;user-select:none}
 .tiles.cards .tile,.tiles.glyph .tile{text-transform:none}
 .tile.g{background:var(--green)} .tile.y{background:var(--yellow);color:#1a1300} .tile.b{background:var(--gray)}
+.tile.o{background:#c46b2c} .tile.pk-up{background:#2f6fbf} .tile.pk-down{background:#8a4b12}
+.tile .type-mark{position:absolute;left:2px;right:2px;bottom:1px;height:6px;border-radius:2px}
+.tile .type-mark.g{background:#b6f0c0} .tile .type-mark.y{background:#f3e08a} .tile .type-mark.b{background:#9aa3b2}
 .tile.yp{background:var(--yellow);color:#1a1300;box-shadow:inset 0 0 0 3px #6b4e00}
 .tile.gp{background:var(--green);box-shadow:inset 0 0 0 3px #e7ffe8}
 body.case-sensitive .tree-row .next,

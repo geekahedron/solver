@@ -50,6 +50,7 @@
       scoringHooks: null,
       feedbackSource: null,
       clueBase: 3,
+      clueLen: pack.clueLength || pack.length,
       greenDigit: 2,
       correctValues: [2],
       revealedValues: [1, 2],
@@ -125,11 +126,18 @@
       eng.rules.applyOptions(pack, optionBag);
     }
 
-    Pack.splitEntries(lists.answers, pack).forEach(function (w) { add(w, 'known'); });
-    Pack.splitEntries(lists.guesses, pack).forEach(function (w) { add(w, 'guess'); });
+    var answerEntries = Pack.splitEntries(lists.answers, pack);
+    var guessEntries = Pack.splitEntries(lists.guesses, pack);
+    answerEntries.forEach(function (w) { add(w, 'known'); });
+    guessEntries.forEach(function (w) { add(w, 'guess'); });
     if (theoFrom === 'generated' && typeof eng.rules.generateSolutions === 'function') {
       var generated = eng.rules.generateSolutions(eng) || [];
-      for (var gi = 0; gi < generated.length; gi++) add(generated[gi], 'theoretical');
+      var knownKind = answerEntries.length ? 'theoretical' : 'known';
+      for (var gi = 0; gi < generated.length; gi++) add(generated[gi], knownKind);
+    }
+    if (!guessEntries.length && typeof eng.rules.generateGuesses === 'function') {
+      var generatedGuesses = eng.rules.generateGuesses(eng) || [];
+      for (var gg = 0; gg < generatedGuesses.length; gg++) add(generatedGuesses[gg], 'guess');
     }
     eng.nWords = eng.keys.length;
 
@@ -184,8 +192,11 @@
     eng.nKnown = eng.knownIdx.length;
     eng.scoringHooks = eng.customFeedback ? Pack.hooksFromRules(eng.rules, {
       base: eng.clueBase,
+      clueLen: eng.clueLen,
       greenDigit: eng.greenDigit,
       syms: eng.syms,
+      pack: pack,
+      ctx: eng,
       correctValues: eng.correctValues,
       revealedValues: eng.revealedValues
     }) : null;
@@ -199,7 +210,7 @@
     eng.feedbackDigits = function (guessRaw, secretRaw) {
       var guess = typeof guessRaw === 'string' ? Pack.parseWord(guessRaw, pack) : guessRaw;
       var secret = typeof secretRaw === 'string' ? Pack.parseWord(secretRaw, pack) : secretRaw;
-      return Pack.patToDigits(eng.pattern(guess, secret), L, eng.clueBase);
+      return Pack.patToDigits(eng.pattern(guess, secret), eng.clueLen, eng.clueBase);
     };
 
     eng.encode = function (raw) {
@@ -239,9 +250,20 @@
       return Pack.consistentAll(eng.rules, history, secret, eng);
     };
 
+    eng.clueFits = function (idx, clue) {
+      var truth = eng.feedbackPat(clue.ids, idx);
+      if (eng.scoringHooks && typeof eng.scoringHooks.matches === 'function') {
+        return !!eng.scoringHooks.matches(truth, clue.pat);
+      }
+      if (eng.rules && typeof eng.rules.matches === 'function') {
+        return !!eng.rules.matches(truth, clue.pat, clue, eng);
+      }
+      return truth === clue.pat;
+    };
+
     eng.consistentAllIndex = function (idx, clues) {
       for (var c = 0; c < clues.length; c++) {
-        if (eng.feedbackPat(clues[c].ids, idx) !== clues[c].pat) return false;
+        if (!eng.clueFits(idx, clues[c])) return false;
       }
       return true;
     };
@@ -291,8 +313,8 @@
       var known = eng.knownIdx.slice();
       var theoretical = eng.theoreticalIdx.slice();
       clues.forEach(function (c) {
-        known = known.filter(function (r) { return eng.feedbackPat(c.ids, r) === c.pat; });
-        theoretical = theoretical.filter(function (r) { return eng.feedbackPat(c.ids, r) === c.pat; });
+        known = known.filter(function (r) { return eng.clueFits(r, c); });
+        theoretical = theoretical.filter(function (r) { return eng.clueFits(r, c); });
         c.afterKnown = known.length;
         c.afterTheo = theoretical.length;
         if (layer === 'theoretical') c.after = theoretical.length;

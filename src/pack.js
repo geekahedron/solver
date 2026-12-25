@@ -213,7 +213,7 @@
     ['z', 'x', 'c', 'v', 'b', 'n', 'm']
   ];
 
-  var SHIPPED_RULES = { 'rules/wordle.js': 1, 'rules/dungleon.js': 1 };
+  var SHIPPED_RULES = { 'rules/wordle.js': 1, 'rules/dungleon.js': 1, 'rules/modes.js': 1 };
 
   Pack.isHttpUrl = isHttpUrl;
   Pack.isPresentationUrl = isPresentationUrl;
@@ -338,6 +338,7 @@
     if (!pack.clueAlphabet || !pack.clueAlphabet.length) pack.clueAlphabet = defaultClueAlphabet();
     pack.lists = pack.lists || { theoretical: 'guessList' };
     if (!pack.lists.theoretical) pack.lists.theoretical = 'guessList';
+    if (!pack.clueLength) pack.clueLength = pack.length;
     pack.alphabetSet = makeAlphabetSet(pack);
     pack._clueMap = makeClueMap(pack);
     return pack;
@@ -351,6 +352,10 @@
       id: variant.id || manifest.id,
       name: variant.name || manifest.name,
       length: variant.length,
+      clueLength: variant.clueLength || manifest.clueLength || variant.length,
+      mode: variant.mode || manifest.mode || null,
+      maxGuesses: variant.maxGuesses || manifest.maxGuesses || null,
+      scoreMax: variant.scoreMax || manifest.scoreMax || null,
       alphabet: manifest.alphabet,
       caseInsensitive: manifest.caseInsensitive !== false,
       delimiter: manifest.delimiter || 'none',
@@ -386,6 +391,8 @@
       id: opts.id || 'custom',
       name: opts.name || 'Custom',
       length: opts.length,
+      clueLength: opts.clueLength || opts.length,
+      mode: opts.mode || null,
       alphabet: opts.alphabet == null ? '' : opts.alphabet,
       caseInsensitive: !!opts.caseInsensitive,
       delimiter: opts.delimiter || (tokens ? 'charset' : 'none'),
@@ -503,7 +510,7 @@
       if (v === undefined) return null;
       digits.push(v);
     }
-    if (digits.length !== pack.length) return null;
+    if (digits.length !== (pack.clueLength || pack.length)) return null;
     return {
       shape: 'perSlot',
       digits: digits,
@@ -578,22 +585,37 @@
       revealed = {};
       meta.revealedValues.forEach(function (v) { revealed[v] = 1; });
     }
+    var clueLen = meta.clueLen || meta.clueLength || null;
+    function hammingExactOne(truePat, cluePat) {
+      var n = clueLen || 5;
+      var diffs = 0, i;
+      for (i = 0; i < n; i++) {
+        if ((truePat % base) !== (cluePat % base)) diffs++;
+        truePat = Math.floor(truePat / base);
+        cluePat = Math.floor(cluePat / base);
+      }
+      return diffs === 1;
+    }
     return {
       base: base,
+      clueLen: clueLen,
       greenDigit: meta.greenDigit == null ? 2 : meta.greenDigit,
+      lieExact: !!rules.lieExact,
+      matches: rules.lieExact ? hammingExactOne : null,
       pat: function (g, go, a, ao, L) {
-        if (typeof rules.feedbackIds === 'function') return rules.feedbackIds(g, go, a, ao, L);
+        if (typeof rules.feedbackIds === 'function') return rules.feedbackIds(g, go, a, ao, L, meta.ctx || { pack: meta.pack, syms: syms, clueLen: clueLen, clueBase: base });
         var guess = new Array(L);
         var secret = new Array(L);
-        var i, p = 0, m = 1, clue, digits;
+        var i, p = 0, m = 1, clue, digits, nDigits;
         for (i = 0; i < L; i++) {
           guess[i] = syms[g[go + i]];
           secret[i] = syms[a[ao + i]];
         }
-        clue = rules.feedback(guess, secret, { pack: { length: L } });
+        clue = rules.feedback(guess, secret, { pack: { length: L, clueLength: clueLen || L } });
         if (clue && typeof clue.pat === 'number') return clue.pat;
         digits = clue && clue.digits ? clue.digits : clue;
-        for (i = 0; i < L; i++, m *= base) p += digits[i] * m;
+        nDigits = digits ? digits.length : 0;
+        for (i = 0; i < nDigits; i++, m *= base) p += digits[i] * m;
         return p;
       },
       correct: correct ? function (digit) { return !!correct[digit]; } : null,
@@ -621,7 +643,7 @@
   };
 
   var TOKEN_RENDERERS = { 'tiles/letters': 1, 'tiles/cards': 1, 'tiles/dungleon': 1 };
-  var CLUE_RENDERERS = { 'clues/wordle-gyb': 1, 'clues/arrows-lr': 1, 'clues/mastermind-pips': 1 };
+  var CLUE_RENDERERS = { 'clues/wordle-gyb': 1, 'clues/arrows-lr': 1, 'clues/mastermind-pips': 1, 'clues/peaks': 1, 'clues/purrdle': 1 };
   var GUESS_MODES = { any: 1, dictionary: 1, hard: 1, answersOnly: 1 };
   var POOLS = { guessList: 1, known: 1, alphabet: 1, generated: 1 };
   var FEEDBACKS = { wordle: 1, simple: 1, custom: 1 };
@@ -688,7 +710,7 @@
     } else if (rules.indexOf('script:') === 0) {
       scriptRel = rules.slice('script:'.length);
       if (!Pack.shippedRuleScript(scriptRel)) {
-        pushMsg(errors, 'rules', 'Custom packs cannot run new JavaScript. script: may only name a rules file that ships with this site (rules/wordle.js or rules/dungleon.js).');
+        pushMsg(errors, 'rules', 'Custom packs cannot run new JavaScript. script: may only name a rules file that ships with this site (rules/wordle.js, rules/dungleon.js, or rules/modes.js).');
       }
     } else {
       pushMsg(errors, 'rules', 'rules must be "builtin:wordle", "builtin:simple", or a shipped script: path.');
@@ -712,8 +734,8 @@
       pool = manifest.pools.theoretical;
       if (!POOLS[pool]) pushMsg(errors, 'pools.theoretical', 'pools.theoretical must be "guessList", "known", "alphabet", or "generated".');
     }
-    if (pool === 'generated' && scriptRel !== 'rules/dungleon.js') {
-      pushMsg(errors, 'pools.theoretical', 'generated solutions need the shipped Dungleon rules (script:rules/dungleon.js). A custom pack cannot supply its own generator.');
+    if (pool === 'generated' && scriptRel !== 'rules/dungleon.js' && scriptRel !== 'rules/modes.js') {
+      pushMsg(errors, 'pools.theoretical', 'generated solutions need a shipped generator (script:rules/dungleon.js or script:rules/modes.js). A custom pack cannot supply its own generator.');
     }
     if (pool === 'alphabet') {
       pushMsg(warnings, 'pools.theoretical', 'alphabet is reserved. The engine does not expand alphabet^length yet.');
@@ -784,6 +806,9 @@
           pushMsg(errors, p + '.guessMode', 'guessMode must be "any", "dictionary", "hard", or "answersOnly".');
         }
         checkList(v.knownSolutions, p + '.knownSolutions', pool !== 'generated');
+        if (v.clueLength != null && (!finiteNumber(v.clueLength) || v.clueLength < 1 || v.clueLength > 40 || Math.floor(v.clueLength) !== v.clueLength)) {
+          pushMsg(errors, p + '.clueLength', 'clueLength must be an integer from 1 to 40.');
+        }
         if (v.guessList != null) checkList(v.guessList, p + '.guessList', false);
         if (v.openers != null && !Array.isArray(v.openers)) pushMsg(errors, p + '.openers', 'openers must be an array of strings.');
         if (v.gauntlet != null) pushMsg(warnings, p + '.gauntlet', 'gauntlet is pack-level. Put it next to the pack name; a variant cannot turn it on.');
