@@ -13,6 +13,7 @@
 
   var BUILTIN = [
     { id: 'nyt', name: 'Wordle — NYT WordleBot lists (live)', manifest: 'packs/wordle-nyt.json', variant: 'wordle-nyt', remote: true },
+    { id: 'original', name: 'Wordle — Original 2,315', manifest: 'packs/wordle-original.json', variant: 'wordle-original' },
     { id: 'en5', name: 'ENABLE — English 5-letter (reference)', variant: 'wordle-en-5' },
     { id: 'en4', name: 'ENABLE — English 4-letter', variant: 'wordle-en-4' },
     { id: 'en6', name: 'ENABLE — English 6-letter', variant: 'wordle-en-6' },
@@ -2753,6 +2754,7 @@
     { id: 'template', label: 'Blank template', template: true },
     { id: 'wordle-en', label: 'English Wordle-style (wordle-en.json)', file: 'packs/wordle-en.json', github: 'src/packs/wordle-en.json' },
     { id: 'wordle-nyt', label: 'NYT WordleBot (wordle-nyt.json)', file: 'packs/wordle-nyt.json', github: 'src/packs/wordle-nyt.json' },
+    { id: 'wordle-original', label: 'Original Wordle 2,315 (wordle-original.json)', file: 'packs/wordle-original.json', github: 'src/packs/wordle-original.json' },
     { id: 'dungleon', label: 'Dungleon (dungleon.json)', file: 'packs/dungleon.json', github: 'src/packs/dungleon.json' },
     { id: 'mastermind', label: 'Mastermind sketch (not playable)', file: 'packs/mastermind-sketch.json', github: 'src/packs/mastermind-sketch.json' }
   ];

@@ -146,6 +146,8 @@ check('qwerty for english and authored rows for dungleon', function () {
 check('validator accepts the shipped playable packs and reports paths', function () {
   const en = Pack.validateManifest(readPack('wordle-en.json'));
   assert.strictEqual(en.ok, true, JSON.stringify(en.errors));
+  const original = Pack.validateManifest(readPack('wordle-original.json'));
+  assert.strictEqual(original.ok, true, JSON.stringify(original.errors));
   const dung = Pack.validateManifest(readPack('dungleon.json'));
   assert.strictEqual(dung.ok, true, JSON.stringify(dung.errors));
   const nyt = Pack.validateManifest(readPack('wordle-nyt.json'));

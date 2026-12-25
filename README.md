@@ -22,12 +22,21 @@ Built-in word lists load with `fetch`, which browsers block from `file://`. Use 
 
 ## Word lists
 
-Wordle opens on **Wordle — NYT WordleBot lists (live)**: a third-party copy of the NYT WordleBot lists, fetched when the page loads. The ENABLE packs (4–8 letters) stay in the menu for other word games. **ENABLE — English 5-letter (reference)** is the bundled alternative, and it is what the page shows if the live fetch fails before any pack is ready.
+Wordle opens on **Wordle — NYT WordleBot lists (live)**: a third-party copy of the NYT WordleBot lists, fetched when the page loads. **Wordle — Original 2,315** is Josh Wardle’s original answer list, bundled with the original allowed-guess dictionary. The ENABLE packs (4–8 letters) stay in the menu for other word games. **ENABLE — English 5-letter (reference)** is the bundled alternative, and it is what the page shows if the live fetch fails before any pack is ready.
 
 - Guess lists (`src/packs/englishN-guesses.txt`): every N-letter word in ENABLE (Enhanced North American Benchmark Lexicon), which is in the public domain. The copy used to build them is [dolph/dictionary](https://github.com/dolph/dictionary) `enable1.txt`.
 - Answer lists (`src/packs/englishN-answers.txt`): a subset of those ENABLE words (simple `-s` / `-ed` inflections dropped, a few slurs removed), ranked with Peter Norvig’s [`count_1w.txt`](https://norvig.com/ngrams/). Only that frequency ranking was used. The shipped lists contain ENABLE words only.
 
 `build_lists.py` regenerates the packs when ENABLE and `count_1w.txt` are available at the paths it expects. Metric definitions and file notes are in `src/README.txt`.
+
+### Original Wordle lists
+
+**Wordle — Original 2,315** (`src/packs/wordle-original.json`) ships the lists from the original Wordle game, before the NYT edition:
+
+- Answer list (`src/packs/wordle-original-answers.txt`): the 2,315 curated solutions (`La` in the original source), sorted alphabetically.
+- Guess list (`src/packs/wordle-original-guesses.txt`): every word the original game accepted, 12,972 in total. That is the 2,315 answers plus the 10,657 extra allowed guesses (`Ta`). Duplicates are merged on load, same as the ENABLE packs.
+
+These lists are not the live NYT WordleBot lists. The ten English quick picks (SLATE through LATER) are all legal guesses here. Opening Analysis still uses “Max guesses to score” (default 12,000). The original dictionary is a little larger than that, so an opening is letter-coverage filtered instead of scoring every guess. With 40 or fewer answers left, expected steps still scores the whole guess list, because it is under the existing 20,000-row cap.
 
 ### WordleBot lists (live)
 
@@ -65,6 +74,8 @@ Opening Analysis still uses “Max guesses to score” (default 12,000). `Words.
 | `src/data/wordlebot/` | Cache file written by that script. Not web-readable |
 | `src/packs/wordle-en.json` | ENABLE 4–8 pack (points at the list files) |
 | `src/packs/wordle-nyt.json` | Wordle pack (URLs only; lists are not committed) |
+| `src/packs/wordle-original.json` | Original 2,315-word Wordle pack |
+| `src/packs/wordle-original-*.txt` | Original Wordle answers (2,315) and allowed guesses (12,972) |
 | `src/packs/englishN-*.txt` | Built-in lists, N = 4..8 |
 | `src/packs/rules/wordle.js` | Optional validator script (the presets use the builtin) |
 | `docs/pack-format.md` | Pack JSON shape |
@@ -89,7 +100,7 @@ One pack describes a game. The page then toggles how you play it:
 - **Page** — Scenario (remaining lists), Analysis (pattern partitions and scores), Tree (one opener’s solve tree), both, or Create (read a pack’s JSON and try an edit in this browser).
 - **Guarantee** — on Analysis, keep only guesses that can be proved to finish every remaining answer in at most n further guesses (default 6 minus clues entered), under the same guess mode and hard-mode rules on every later step. Max steps is that multi-ply worst case. The one-ply Worst column is unchanged. When scoring is fewest expected steps, survivors stay ordered by that average.
 
-Wordle’s menu default is the live WordleBot pack (`src/packs/wordle-nyt.json`). The ENABLE presets are `src/packs/wordle-en.json` and the list files beside it: lengths 4–8, with the 5-letter list kept as a reference and as the fallback when the live fetch cannot run. Dungleon (`src/packs/dungleon.json`) keeps case-sensitive entity letters, any 5-token guess, a known list of 397 unique previous solutions (402 in the file; the five anniversary cake dungeons stay out until the Cake option is on), and a theoretical pool generated from the dungeon rules. Clues use five marks (`r`, `y`, `Y`, `g`, `G`). Its tiles and keyboard hotlink pictures from dungleon.com; the letter codes stay the guess, and a broken image falls back to the letter. Dungleon is also the only pack with a Gauntlet toggle: three floors on one page, and a shared-entity filter that narrows floors 2 and 3 (and re-ranks their openers) once earlier solutions are known. Other packs stay a single puzzle. Custom paste and upload still build a pack in the browser. The Create tab shows a built-in pack’s JSON, checks an edit, and can save that JSON as a custom pack in this browser only. A custom pack cannot include new JavaScript, and it cannot use the WordleBot host cache; a plain https word list is fetched here instead. An on-screen keyboard follows the pack alphabet (QWERTY for the English lists, `keyboard.rows` otherwise), types into the focused guess or result box, and can be collapsed. Purrdle and Mastermind are not playable here; `src/packs/mastermind-sketch.json` only reserves the shape. Details are in [docs/pack-format.md](docs/pack-format.md).
+Wordle’s menu default is the live WordleBot pack (`src/packs/wordle-nyt.json`). The original 2,315-word pack is `src/packs/wordle-original.json` and the two list files beside it. The ENABLE presets are `src/packs/wordle-en.json` and the list files beside it: lengths 4–8, with the 5-letter list kept as a reference and as the fallback when the live fetch cannot run. Dungleon (`src/packs/dungleon.json`) keeps case-sensitive entity letters, any 5-token guess, a known list of 397 unique previous solutions (402 in the file; the five anniversary cake dungeons stay out until the Cake option is on), and a theoretical pool generated from the dungeon rules. Clues use five marks (`r`, `y`, `Y`, `g`, `G`). Its tiles and keyboard hotlink pictures from dungleon.com; the letter codes stay the guess, and a broken image falls back to the letter. Dungleon is also the only pack with a Gauntlet toggle: three floors on one page, and a shared-entity filter that narrows floors 2 and 3 (and re-ranks their openers) once earlier solutions are known. Other packs stay a single puzzle. Custom paste and upload still build a pack in the browser. The Create tab shows a built-in pack’s JSON, checks an edit, and can save that JSON as a custom pack in this browser only. A custom pack cannot include new JavaScript, and it cannot use the WordleBot host cache; a plain https word list is fetched here instead. An on-screen keyboard follows the pack alphabet (QWERTY for the English lists, `keyboard.rows` otherwise), types into the focused guess or result box, and can be collapsed. Purrdle and Mastermind are not playable here; `src/packs/mastermind-sketch.json` only reserves the shape. Details are in [docs/pack-format.md](docs/pack-format.md).
 
 ## Expected steps
 
@@ -105,14 +116,14 @@ The built-in lists are not the New York Times Wordle lists, and the prior is uni
 
 The **Tree** page fixes one starting guess (SLATE, TARPS, CRANE, or anything you type) and expands a decision tree on the answers still possible. Each feedback pattern shows the policy’s next guess and the words left in that branch. That is the same shape as [Jonathan Olson’s solver](https://jonathanolson.net/wordle-solver/): opener, coloring, next guess. It is not his precomputed NYT Wordle tree.
 
-- The built-in packs are ENABLE subsets, not the New York Times list. SALET and SOARE are not in them. TARPS is on the guess list. CRAMP is on the answer list. The live WordleBot pack is a separate third-party copy; SALET and SOARE are guesses there, not answers.
+- The ENABLE packs are ENABLE subsets, not the New York Times list. SALET and SOARE are not in them. TARPS is on the guess list. CRAMP is on the answer list. The original 2,315-word pack and the live WordleBot pack are separate dictionaries; SALET and SOARE are guesses there, not answers.
 - Answers are equally likely. There is no frequency prior.
 - The tree uses the active guess mode, solution layer, and hard-mode rules on every later guess. Clues already entered shrink the list. **n** starts at 6 minus clues entered.
 - Depth is how many guesses this strategy plays, including the opener. Answers over **n** are listed with the pattern that trapped them. You can walk pattern → next guess.
 - **Guaranteed** means every answer was played to a depth ≤ n and every later guess was an exhaustive choice. A shortlist strategy that happens to finish within n is reported as a real strategy, and it is not given that stronger label.
 - On a long list, sets of up to 8 answers are searched in full when the legal guess list fits in the cap. Hard mode on the full English list picks later guesses from a letter-coverage shortlist, so the tree is marked approximate. Answers over n broke **this** strategy. A different continuation might still fit, and the page does not claim otherwise. Branches cut off by the time limit stay unproved.
 - The Analysis guarantee checkbox is unchanged. It still fails closed when it cannot prove a line. Ranking every opener for a hard-mode guarantee at full size stays out of the browser. Tree is the view for one opener you already chose.
-- **Scan openers** walks the quick picks in order and stops at the first starter whose played strategy has max depth ≤ n (`summary.strategyFits`). A shortlist line that fits still counts; the scan does not wait for the stronger guaranteed flag. English Wordle and the live WordleBot pack author those picks: SLATE, TARPS, CRANE, CRAMP, TRACE, STARE, CRATE, RAISE, ALERT, LATER, skipping any that are not legal in the loaded lists. A pack with no opener list (Dungleon) ranks the guess list and the answers still possible by expected information and keeps the top 10. That score is the entropy of the feedback patterns the guess would draw, in bits: −∑ p log₂ p, from the same Analysis partition, using the pack’s own marks. The table shows the bits. Guess mode Any also scores a bounded sample of other alphabet strings (frequent entities, their other case, and a sample of combinations). It does not expand alphabet^length. Dictionary mode does not add that sample. When 16 or fewer answers remain, the scan continues with those answers, then other dictionary guesses, then answers already ruled out, up to 40 more. A new scan or Build tree cancels the one in progress. A click while the pack is still loading waits, the same way Build tree does.
+- **Scan openers** walks the quick picks in order and stops at the first starter whose played strategy has max depth ≤ n (`summary.strategyFits`). A shortlist line that fits still counts; the scan does not wait for the stronger guaranteed flag. English Wordle, the original 2,315-word pack, and the live WordleBot pack author those picks: SLATE, TARPS, CRANE, CRAMP, TRACE, STARE, CRATE, RAISE, ALERT, LATER, skipping any that are not legal in the loaded lists. A pack with no opener list (Dungleon) ranks the guess list and the answers still possible by expected information and keeps the top 10. That score is the entropy of the feedback patterns the guess would draw, in bits: −∑ p log₂ p, from the same Analysis partition, using the pack’s own marks. The table shows the bits. Guess mode Any also scores a bounded sample of other alphabet strings (frequent entities, their other case, and a sample of combinations). It does not expand alphabet^length. Dictionary mode does not add that sample. When 16 or fewer answers remain, the scan continues with those answers, then other dictionary guesses, then answers already ruled out, up to 40 more. A new scan or Build tree cancels the one in progress. A click while the pack is still loading waits, the same way Build tree does.
 
 The two policies are worst-case depth and fewest expected steps. Both report the average and the maximum for the tree they actually play.
 
@@ -129,6 +140,7 @@ node test/dungleon.test.js
 node test/gauntlet.test.js
 node test/list-parse.test.js
 node test/appearance.test.js
+node test/wordle-original.test.js
 php -l src/api/wordlebot.php
 php -l src/api/wordlebot-lib.php
 php test/wordlebot-cache.php
